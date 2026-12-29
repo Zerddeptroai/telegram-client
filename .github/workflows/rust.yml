@@ -2,9 +2,10 @@ name: Rust
 
 on:
   push:
-    branches: [ "master" ]
+    branches: [ "master", "build-macos-intel-artifact" ]
   pull_request:
     branches: [ "master" ]
+  workflow_dispatch:
 
 env:
   CARGO_TERM_COLOR: always
@@ -18,18 +19,46 @@ jobs:
     - uses: actions/checkout@v4
     - name: Install TDLib
       run: bash .github/scripts/install-tdjson.sh
+    - name: Cache Rust build
+      uses: Swatinem/rust-cache@v2
     - name: Build
       run: cargo build --verbose
     - name: Build release artifacts
       run: |
-        cargo build --release --examples
+        cargo build --release --lib --examples
         mkdir -p dist
         cp target/release/libtelegram_client.rlib dist/
-        cp target/release/examples/* dist/
+        find target/release/examples -maxdepth 1 -type f -executable -exec cp {} dist/ \;
+        tar -czf dist/telegram-client-linux-x64.tar.gz -C dist libtelegram_client.rlib client_async client_event simple
     - name: Run tests
       run: cargo test --verbose
     - name: Upload build artifacts
       uses: actions/upload-artifact@v4
       with:
         name: telegram-client-linux-x64
+        path: dist/
+
+  build-macos-intel:
+    runs-on: macos-15-intel
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Install TDLib
+      run: |
+        brew install tdlib
+        mkdir -p lib
+        ln -s "$(brew --prefix tdlib)/lib/libtdjson.dylib" lib/libtdjson.dylib
+    - name: Cache Rust build
+      uses: Swatinem/rust-cache@v2
+    - name: Build macOS release artifacts
+      run: |
+        cargo build --release --lib --examples
+        mkdir -p dist
+        cp target/release/libtelegram_client.rlib dist/
+        cp target/release/examples/client_async target/release/examples/client_event target/release/examples/simple dist/
+        tar -czf dist/telegram-client-macos-x86_64.tar.gz -C dist libtelegram_client.rlib client_async client_event simple
+    - name: Upload macOS artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: telegram-client-macos-x86_64
         path: dist/
