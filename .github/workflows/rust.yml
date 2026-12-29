@@ -16,6 +16,8 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+    - name: Install TDLib
+      run: bash .github/scripts/install-tdjson.sh
     - name: Build
       run: cargo build --verbose
     - name: Run tests
