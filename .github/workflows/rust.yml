@@ -20,7 +20,15 @@ jobs:
     - name: Install TDLib
       run: bash .github/scripts/install-tdjson.sh
     - name: Cache Rust build
-      uses: Swatinem/rust-cache@v2
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.cargo/registry/cache
+          ~/.cargo/registry/src
+          target
+        key: ${{ runner.os }}-${{ runner.arch }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+        restore-keys: |
+          ${{ runner.os }}-${{ runner.arch }}-cargo-
     - name: Build
       run: cargo build --verbose
     - name: Build release artifacts
@@ -49,7 +57,15 @@ jobs:
         mkdir -p lib
         ln -s "$(brew --prefix tdlib)/lib/libtdjson.dylib" lib/libtdjson.dylib
     - name: Cache Rust build
-      uses: Swatinem/rust-cache@v2
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.cargo/registry/cache
+          ~/.cargo/registry/src
+          target
+        key: ${{ runner.os }}-${{ runner.arch }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+        restore-keys: |
+          ${{ runner.os }}-${{ runner.arch }}-cargo-
     - name: Build macOS release artifacts
       run: |
         cargo build --release --lib --examples
