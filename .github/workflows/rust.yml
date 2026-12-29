@@ -20,5 +20,16 @@ jobs:
       run: bash .github/scripts/install-tdjson.sh
     - name: Build
       run: cargo build --verbose
+    - name: Build release artifacts
+      run: |
+        cargo build --release --examples
+        mkdir -p dist
+        cp target/release/libtelegram_client.rlib dist/
+        cp target/release/examples/* dist/
     - name: Run tests
       run: cargo test --verbose
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: telegram-client-linux-x64
+        path: dist/
